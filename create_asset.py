@@ -12,7 +12,7 @@ template_collection = {
     "nk": "/_templates/compo.nk",
 }
 
-def create_file_path(name,kind,catergory,type,extension,version = 1,suffix = None):
+def create_file_path(project_path,name,kind,catergory,type,extension,version = 1,suffix = None):
     """Fonction permettant de créer un fichier composant un asset en fonction des paramètre donnée"""
     #Création et verification des chemins de fichier
     new_asset_file_path = get_file_path(name,kind,catergory,type,extension,version,suffix)
@@ -20,7 +20,11 @@ def create_file_path(name,kind,catergory,type,extension,version = 1,suffix = Non
     os.makedirs(parent_directory, exist_ok=True)
     #Création du template objets
     template_path = template_collection[extension] #Vulnérabilité
-    copyfile(template_path,new_asset_file_path)
+    if not os.path.exists(template_path) :
+        print("La source n'existe pas")
+    print(new_asset_file_path)
+    copyfile(template_path,project_path + "\\" + new_asset_file_path)
+    print("coucou du create_file") 
 
 if __name__ == "__main__" :
     print("Debut prog")

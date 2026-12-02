@@ -1,9 +1,12 @@
 #Pyside6
 from PySide6.QtWidgets import QMainWindow
-from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QHBoxLayout, QListWidget, QVBoxLayout, QPushButton
+from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QHBoxLayout, QListWidget, QVBoxLayout, QPushButton, QMenu, QInputDialog
 from PySide6.QtGui import QIcon
+from PySide6.QtCore import Qt
 #Fonction customs
 from lists_function import get_project_kinds, get_kind_categories, get_category_assets, get_asset_files
+from file_creator import create_folder
+from create_asset import create_file_path
 #Autre bibliothéque 
 import sys
 import subprocess
@@ -49,11 +52,21 @@ class AssetBrowserApp :
         self.layout_browser.addWidget(self.assets_list)
         self.layout_browser.addWidget(self.file_list)
 
-        #Connection 
+        #Connections
         self.kind_list.itemSelectionChanged.connect(self.quandCliqueSurKind)
         self.category_list.itemSelectionChanged.connect(self.quandCliqueSurCategorie)
         self.assets_list.itemSelectionChanged.connect(self.quandCliqueSurAsset)
         self.file_list.itemSelectionChanged.connect(self.quand_on_appuie_sur_open)
+        #Connections des sous menues. 
+        self.kind_list.customContextMenuRequested.connect(self.quand_on_invoque_menu_kind)
+        self.category_list.customContextMenuRequested.connect(self.quand_on_invoque_menu_category)
+        self.assets_list.customContextMenuRequested.connect(self.quand_on_invoque_menu_assets)
+        self.file_list.customContextMenuRequested.connect(self.quand_on_invoque_menu_file)
+        #Connecter le menu de contexte custom 
+        self.kind_list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.category_list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.assets_list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.file_list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
 
         #Definition de la barre d'outils 
         self.open_button = QPushButton("Open")
@@ -197,6 +210,65 @@ class AssetBrowserApp :
                     # er, think of something else to try
                     # xdg-open *should* be supported by recent Gnome, KDE, Xfce
                     print("I can't open the selected path bro....")
+
+    #Fonctions des menus customs 
+    def quand_on_invoque_menu_kind(self,position_souris):
+        position_souris_global = self.kind_list.mapToGlobal(position_souris)
+        menu = QMenu()
+        menu.addAction("Nouveau dossier",self.quand_on_clique_sur_nouveau_kind)
+        menu.exec(position_souris_global)
+
+    def quand_on_invoque_menu_category(self,position_souris):
+        position_souris_global = self.category_list.mapToGlobal(position_souris)
+        menu = QMenu()
+        menu.addAction("Nouveau dossier",self.quand_on_clique_sur_nouveau_category)
+        menu.exec(position_souris_global)
+
+    def quand_on_invoque_menu_assets(self,position_souris):
+        position_souris_global = self.assets_list.mapToGlobal(position_souris)
+        menu = QMenu()
+        menu.addAction("Nouveau dossier",self.quand_on_clique_sur_nouveau_assets)
+        menu.exec(position_souris_global)
+
+    def quand_on_invoque_menu_file(self,position_souris):
+        position_souris_global = self.file_list.mapToGlobal(position_souris)
+        menu = QMenu()
+        menu.addAction("Nouveau fichier",self.quand_on_clique_sur_nouveau_file)
+        menu.exec(position_souris_global)
+
+    def quand_on_clique_sur_nouveau_kind(self):
+        nom_nouveau_kind = QInputDialog.getText(self.widget_principale, "Créer nouveau dossier kind", "Nom du dossier kind")
+        create_folder(self.project_path +"\\"+ nom_nouveau_kind[0])
+        self.refresh_kind_list()
+
+    def quand_on_clique_sur_nouveau_category(self):
+        nouveau_nom_category = QInputDialog.getText(self.widget_principale, "Créer nouveau dossier category", "Nom du dossier category")[0]
+        selected_kinds_items = self.kind_list.selectedItems()
+        selected_kind_name = selected_kinds_items[0].text()
+        create_folder(self.project_path + "\\" + selected_kind_name + "\\" + nouveau_nom_category)
+        self.refresh_categories_list()
+
+    def quand_on_clique_sur_nouveau_assets(self):
+        nouveau_nom_assets = QInputDialog.getText(self.widget_principale, "Créer nouveau dossier asset", "Nom du dossier d'asset")[0]
+        selected_kinds_items = self.kind_list.selectedItems()
+        selected_kind_name = selected_kinds_items[0].text()
+        selected_category_items = self.category_list.selectedItems()
+        selected_category_name = selected_category_items[0].text()
+        create_folder(self.project_path + "\\" + selected_kind_name + "\\" + selected_category_name + "\\" + nouveau_nom_assets)
+        self.refresh_assets_list()
+
+    def quand_on_clique_sur_nouveau_file(self):
+        nouveau_nom_file = QInputDialog.getText(self.widget_principale, "Créer nouveau fichier", "Nom du fichier")[0]
+        nouveau_nom = nouveau_nom_file[:nouveau_nom_file.find(".")]
+        extension = nouveau_nom_file[nouveau_nom_file.rfind(".") +1 :]
+        selected_kinds_items = self.kind_list.selectedItems()
+        selected_kind_name = selected_kinds_items[0].text()
+        selected_category_items = self.category_list.selectedItems()
+        selected_category_name = selected_category_items[0].text()
+        selected_asset_items = self.assets_list.selectedItems()
+        selected_asset_name = selected_asset_items[0].text()
+        create_file_path(self.project_path,nouveau_nom,selected_kind_name,selected_category_name,selected_asset_name,extension)
+        self.refresh_files_list()
 
     
 asset_browser_app = AssetBrowserApp(PROJECT_PATH)
